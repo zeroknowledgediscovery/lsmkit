@@ -19,11 +19,11 @@ def run_example(work, input_csv=None):
             if cell["cell_type"] != "code":
                 continue
             exec(compile("".join(cell["source"]), f"notebook-cell-{i}", "exec"), state)
-            if input_csv is not None and "INPUT_CSV" in state and "train_csv" not in state:
+            if input_csv is not None and "INPUT_CSV" in state and "data" not in state:
                 state["INPUT_CSV"] = input_csv
                 state["FIRST_COLUMN_IS_INDEX"] = True
 
-        n = len(state["probes"])
+        n = len(state["rows"])
         width = len(state["columns"])
         d = state["distances"]
         assert d.shape == (n, n)
@@ -77,6 +77,9 @@ def run_example(work, input_csv=None):
             with input_csv.open(newline="") as f:
                 expected = [row[1:] for row in csv.reader(f)]
             assert records == expected
+            assert state["data"].values.tolist() == expected[1:]
+            assert len(state["rows"]) == min(10, len(expected) - 1)
+            assert all(row in expected[1:] for row in state["rows"])
         print("PASS:", "generic indexed CSV" if input_csv is not None else "GSS 1972")
     finally:
         if "model" in state:
@@ -96,8 +99,8 @@ with tempfile.TemporaryDirectory(prefix="lsm-notebook-generic-") as work:
         writer = csv.writer(f)
         writer.writerow(["index", "x", "y", "label"])
         for i in range(12):
-            writer.writerow([f"record-{i}", str(i % 2) if i % 7 else "",
-                             ["a", "b"][(i // 2) % 2], str((i % 2) ^ ((i // 2) % 2))])
+            writer.writerow([f"record-{i}", ["001", "002"][i % 2] if i % 7 else "",
+                             ["NA", "b"][(i // 2) % 2], str((i % 2) ^ ((i // 2) % 2))])
     run_example(work, input_csv)
 
 print("PASS: all example Model methods and compatibility interfaces")
