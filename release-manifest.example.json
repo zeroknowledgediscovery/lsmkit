@@ -1,0 +1,16 @@
+{
+  "runtime_commit": "4695bbb87bb801998dfb174796a07666c00a675e",
+  "wheel": "REPLACE_WITH_VALIDATED_WHEEL_FILENAME.whl",
+  "wheel_sha256": "REPLACE_WITH_ACTUAL_WHEEL_SHA256",
+  "build_info": {
+    "commit": "4695bbb87bb801998dfb174796a07666c00a675e",
+    "architecture": "x86_64",
+    "os": "Linux",
+    "model_format": "unpacked",
+    "protocol": 1,
+    "sha256": {
+      "LSM": "REPLACE_WITH_ACTUAL_BINARY_SHA256",
+      "lsm_infer": "REPLACE_WITH_ACTUAL_BINARY_SHA256"
+    }
+  }
+}

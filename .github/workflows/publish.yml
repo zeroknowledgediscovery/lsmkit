@@ -1,0 +1,110 @@
+name: Publish verified wheel
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Approved GitHub Release tag containing wheel and manifest"
+        required: true
+        type: string
+      expected_wheel_sha256:
+        description: "Recorded SHA256 of the exact approved wheel"
+        required: true
+        type: string
+      target:
+        description: "Publication destination (test first)"
+        required: true
+        type: choice
+        options: [testpypi, pypi]
+        default: testpypi
+      approved:
+        description: "License/source, platform, and public distribution reviewed and approved"
+        type: boolean
+        default: false
+        required: true
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: inputs.approved == true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Retrieve reviewed release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          EXPECTED_SHA256: ${{ inputs.expected_wheel_sha256 }}
+        run: |
+          mkdir dist
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.whl' --pattern 'release-manifest.json' --dir dist
+          python - <<'PY'
+          import hashlib, os
+          from pathlib import Path
+          w, = Path("dist").glob("*.whl")
+          assert hashlib.sha256(w.read_bytes()).hexdigest() == os.environ["EXPECTED_SHA256"].lower()
+          PY
+          python scripts/verify_wheel.py dist/*.whl dist/release-manifest.json --for-pypi --inspect-elf
+          python -m pip install twine
+          python -m twine check --strict dist/*.whl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-wheel
+          path: dist/*.whl
+          if-no-files-found: error
+  smoke:
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            python: "3.10"
+          - os: ubuntu-24.04
+            python: "3.13"
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-wheel
+          path: dist
+      - name: Test installed wheel only
+        run: |
+          python -m venv "$RUNNER_TEMP/lsm-wheel"
+          PY="$RUNNER_TEMP/lsm-wheel/bin/python"
+          "$PY" -m pip install --only-binary=:all: dist/*.whl
+          "$PY" tests/smoke_notebook.py
+  testpypi:
+    needs: [verify, smoke]
+    if: inputs.target == 'testpypi' && inputs.approved == true
+    runs-on: ubuntu-latest
+    environment: testpypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-wheel
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+  pypi:
+    needs: [verify, smoke]
+    if: inputs.target == 'pypi' && inputs.approved == true
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-wheel
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1

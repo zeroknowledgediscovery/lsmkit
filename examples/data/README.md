@@ -1,0 +1,7 @@
+# GSS 1972 example data
+
+`gss_1972.csv` is a seven-column teaching subset of the lab's categorical 1972 General Social Survey CSV, which contains 1,612 records and 197 columns. The example preserves the row order and original response strings and empty values. Only the following columns were selected: marital, degree, happy, health, trust, class, satfin. It has no row index, names or location variables. No imputation, discretization, sampling, or re-encoding was performed to create this subset. The underlying archival cumulative-file release and prior lab-specific transformations are not identified; this subset is an API teaching example, not a canonical GSS microdata release.
+
+The General Social Survey is a project of NORC at the University of Chicago, principally funded by the National Science Foundation. For the original 1972 study, see [General Social Survey, 1972 (ICPSR 7309)](https://doi.org/10.3886/ICPSR07309.v1), and [NORC's GSS data access page](https://gss.norc.org/get-the-data.html). Historical NORC documentation explicitly describes the 1972–1980 GSS data as public domain ([Project Report 03](https://gss.norc.org/content/dam/gss/get-documentation/pdf/reports/project-reports/PR03.pdf)). See the [GSS data-use terms and attribution guidance](https://gss.norc.org/terms-and-conditions.html). The repository's software license does not claim ownership of the GSS data.
+
+Do not use this tiny selected file to make population-representative claims. Consult the original codebook, survey design and appropriate weights for scientific survey analysis.

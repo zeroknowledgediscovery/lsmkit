@@ -1,0 +1,30 @@
+name: Check repository examples and release tooling
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile notebook cells and check example data
+        run: |
+          python - <<'PY'
+          import csv, json
+          from pathlib import Path
+          n = json.loads(Path("examples/example_tabular.ipynb").read_text())
+          assert n["nbformat"] == 4
+          for i,c in enumerate(n["cells"]):
+              if c["cell_type"] == "code":
+                  compile("".join(c["source"]), f"cell-{i}", "exec")
+          with Path("examples/data/gss_1972.csv").open(newline="") as f:
+              rows = list(csv.reader(f))
+          assert len(rows) == 1613 and all(len(r) == 7 for r in rows)
+          PY
+          python -m py_compile scripts/verify_wheel.py tests/smoke_notebook.py
