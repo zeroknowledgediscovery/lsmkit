@@ -25,6 +25,7 @@ jobs:
           import json, shutil
           from pathlib import Path
           m = json.loads(Path("release-manifest.json").read_text())
+          assert Path("VERSION").read_text().strip() == m["package_version"], "Run ./upload.sh --check and commit the prepared release first"
           name = m["wheel"]
           assert name == Path(name).name and name.endswith(".whl")
           shutil.copy2(Path("wheels") / name, Path("dist") / name)

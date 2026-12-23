@@ -1,5 +1,18 @@
 # Update and publish
 
+## Set the public release version
+
+`VERSION` is the public package version. Edit it for each new release (for example,
+`0.1.1` after `0.1.0`). The first stable release is `0.1.0`.
+Do not reuse a published version for new content. Uploads never automatically
+increment VERSION, so retrying a failed upload uses the same version and bytes.
+
+`python scripts/prepare_release.py` prepares the selected wheel without Twine.
+It updates the wheel filename, internal package and Python version metadata,
+RECORD hashes, release manifest and release notes. The C++ binaries, runtime
+revision, platform tag and license remain unchanged. The previous active wheel
+is replaced locally; no Git operation or network upload is performed.
+
 ## Update the public repository
 
 Make and commit source changes in the private LSM repository on `dev-package`.
@@ -9,16 +22,18 @@ From that checkout run:
 git -C ../lsmkit pull --ff-only
 JOBS=12 python scripts/sync_portable_release.py
 cd ../lsmkit
+printf '0.1.1\n' > VERSION  # choose a new version for the new release
+./upload.sh --check
 git status --short
-git add wheels/ LICENSE release-manifest.json docs/RELEASE.md
+git add -A VERSION wheels/ LICENSE release-manifest.json docs/RELEASE.md
 git commit -m "Update LSMkit package"
 git push
 ```
 
 This copies the source-free `lsmkit` Linux wheel into `wheels/` and updates its metadata.
 No C++ source is transferred, and no separate staging directory or automatic push
-is used. After migrating from the old distribution, remove the obsolete `wheels/lsm_portable-*.whl` file before committing the new wheel. A Git commit makes
-the wheel itself public.
+is used. Older wheels may be removed from `wheels/` if no longer needed; the manifest
+selects only the current artifact. A Git commit makes the wheel itself public.
 
 ## Publish with Twine
 
@@ -28,11 +43,13 @@ From the public checkout, using existing PyPI credentials:
 ./upload.sh
 ```
 
-The script picks exactly the wheel named in release-manifest.json, verifies its
+The script first prepares the desired version from VERSION (no recompilation),
+then picks exactly the wheel named in release-manifest.json and verifies its
 hash, executable metadata, package name and license, runs Twine's package check,
 and uploads only that wheel. It does not rebuild, commit or upload an sdist.
-Use `./upload.sh --check` to check without uploading or
-`./upload.sh testpypi` for TestPyPI. You need Twine (a current release) and a
+Use `./upload.sh --check` to prepare/check without uploading, then review and
+commit the changed VERSION, wheel, manifest and release notes before publication.
+Use `./upload.sh testpypi` for TestPyPI. You need Twine (a current release) and a
 PyPI token with permission for LSMkit. Never put tokens in this repository or
 reuse an already uploaded version's filename for changed bytes.
 

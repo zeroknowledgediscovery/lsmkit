@@ -15,6 +15,8 @@ command -v twine >/dev/null || {
     exit 1
 }
 
+"$PYTHON" scripts/prepare_release.py
+
 WHEEL=$("$PYTHON" - <<'PYTHON_CODE'
 import json
 from pathlib import Path
