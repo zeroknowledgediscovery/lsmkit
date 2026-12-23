@@ -44,7 +44,13 @@ def run_example(work, input_csv=None):
         assert len(state["omega"]) == width
         assert len(state["p"]["per_col"]) == width
         assert len(state["sampled"]) == 2
-        assert len(state["p_batch"]["persistence"]) == n
+        n_score = min(state["SCORE_ROWS"], len(state["data"]))
+        assert len(state["score_rows"]) == n_score
+        assert len(state["p_batch"]["persistence"]) == n_score
+        assert len(state["p_batch"]["n_used"]) == n_score
+        assert len(state["potential"]) == len(state["instability"]) == len(state["scores"]) == n_score
+        np.testing.assert_allclose(state["scores"]["Potential"],
+                                   -state["scores"]["Persistence"], atol=1e-12, rtol=0)
         assert np.isfinite(state["instability"]).all()
         assert np.isfinite(state["potential"]).all()
         assert len(state["chain"]["final_row_labels"]) == width
