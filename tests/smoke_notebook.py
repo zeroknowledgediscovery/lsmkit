@@ -6,6 +6,9 @@ from pathlib import Path
 import tempfile
 
 import numpy as np
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 
 root = Path(__file__).resolve().parents[1]
 nb = json.loads((root / "examples/example_tabular.ipynb").read_text())
@@ -84,6 +87,7 @@ def run_example(work, input_csv=None):
     finally:
         if "model" in state:
             state["model"].close()
+        plt.close("all")
         os.chdir(root)
 
 
