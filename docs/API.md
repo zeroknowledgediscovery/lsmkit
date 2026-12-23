@@ -39,7 +39,7 @@ The wrapper raises if an existing training model would be overwritten without ex
 
 ## Resident model
 
-`Model(model_dir, run_dir="", cols_per_shard=50000)` exposes the inference executable startup parameters: path to the unpacked model directory or trees/binary, optional source-map root, and columns per shard. Use a context manager or call `close()` before modifying model files. Model handles are local to the owning process and must not be inherited across a fork. `tree_ids`, `openmp_enabled`, and `pid` report runtime state.
+`Model(model_dir, run_dir="", cols_per_shard=50000)` exposes the inference executable startup parameters: path to the unpacked model directory or trees/binary, optional source-map root, and columns per shard. Use a context manager or call `close()` when finished with inference, or before modifying model files. This stops the resident inference process and releases its resources without deleting the model on disk. Reopen it with `Model(model_dir)` to resume inference without retraining. Model handles are local to the owning process and must not be inherited across a fork. `tree_ids`, `openmp_enabled`, and `pid` report runtime state.
 
 Set `os.environ["OMP_NUM_THREADS"] = "12"` **before constructing the model** to choose the default OpenMP budget. A batch method's `threads=0` uses the OpenMP default; a positive value requests that worker budget. Qsampling batch defaults to one thread. Single-row profiles use the resident process's configured OpenMP default, not a per-call Python thread parameter. `tree_ids=None` means all available trained target trees. Profile lists use target IDs as indices and can contain None entries for untrained columns. Return values preserve strings for raw labels and integer keys for untranslated code distributions where applicable.
 
@@ -56,7 +56,7 @@ Set `os.environ["OMP_NUM_THREADS"] = "12"` **before constructing the model** to 
 | persistence_batch(rows, tree_ids=None, threads=0, prob_floor=1e-12) | Arrays of persistence and n_used, using the batch probability-floor policy. |
 | instability(row, tree_ids=None) | Instability and omega. |
 | instability_batch(rows, tree_ids=None, threads=0) | Instability array. |
-| qdistance(rowA_tokens, rowB_tokens, tree_ids=None, return_per_tree=False) | Quantum distance (qdistance_bits and optional per-tree bits). |
+| qdistance(rowA_tokens, rowB_tokens, tree_ids=None, return_per_tree=False) | LSM distance (qdistance; returned under the existing key `qdistance_bits`, with optional per-tree values). |
 | qdistance_to_reference_batch(reference_row, rows, tree_ids=None, threads=0) | Distances to a fixed row. |
 | qdistance_matrix(rows, tree_ids=None, threads=0) | Dense NumPy float64 distance matrix. |
 | predict_tree_probcodes(row_tokens, tree_id) | Conditional probability distribution in translated codes. |

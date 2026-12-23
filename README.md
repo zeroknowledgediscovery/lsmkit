@@ -49,11 +49,11 @@ p(a) = [n_L / (n_L + n_R)] p_L(a)
 
 Here n_L and n_R denote the learned subtree masses. This allows inference from incomplete observations without requiring a separate imputation model or assigning a single imputed value before inference.
 
-## Quantum distance: a learned geometry of observations
+## LSM distance (qdistance): a learned geometry of observations
 
 Ordinary distance measures compare observations directly in feature space. Such comparisons may ignore statistical dependencies, differences in variable alphabets and context-dependent relationships.
 
-LSM defines **quantum distance (qdistance)** by comparing the conditional probability landscapes of two observations. For distributions p and q, let m = (p + q)/2. The Jensen–Shannon divergence is
+LSM defines **LSM distance (qdistance)** by comparing the conditional probability landscapes of two observations. For distributions p and q, let m = (p + q)/2. The Jensen–Shannon divergence is
 
 ```text
 D_KL(p || q) = Σₐ p(a) log₂[p(a) / q(a)]
@@ -61,7 +61,7 @@ D_KL(p || q) = Σₐ p(a) log₂[p(a) / q(a)]
 JS(p, q) = ½ D_KL(p || m) + ½ D_KL(q || m)
 ```
 
-The LSM quantum distance for a complete collection of d evaluable target models is
+The LSM distance for a complete collection of d evaluable target models is
 
 ```text
 d_Q(x, y) = (1/d) Σᵢ √JS[φᵢ(· | x₋ᵢ), φᵢ(· | y₋ᵢ)]
@@ -211,7 +211,7 @@ with Model(path) as model:
     # Instability
     instability = model.instability_batch(rows, threads=12)
 
-    # Pairwise quantum distance matrix
+    # Pairwise LSM distance matrix
     distances = model.qdistance_matrix(rows, threads=12)
 
     # Generate an alternative configuration
