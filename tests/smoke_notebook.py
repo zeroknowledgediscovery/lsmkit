@@ -1,13 +1,10 @@
-"""Run the public example using only an installed wheel and its notebook dependencies."""
+"""Run the API quick reference with the installed wheel, using two CSVs."""
 import csv
 import json
 import os
 from pathlib import Path
 import tempfile
 
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
 
 root = Path(__file__).resolve().parents[1]
@@ -22,25 +19,36 @@ def run_example(work, input_csv=None):
             if cell["cell_type"] != "code":
                 continue
             exec(compile("".join(cell["source"]), f"notebook-cell-{i}", "exec"), state)
-            plt.close("all")
-            if input_csv is not None and "INPUT_CSV" in state and "model_path" not in state:
+            if input_csv is not None and "INPUT_CSV" in state and "train_csv" not in state:
                 state["INPUT_CSV"] = input_csv
                 state["FIRST_COLUMN_IS_INDEX"] = True
 
         n = len(state["probes"])
+        width = len(state["columns"])
         d = state["distances"]
         assert d.shape == (n, n)
         np.testing.assert_allclose(d, d.T, atol=1e-12, rtol=0)
         np.testing.assert_allclose(np.diag(d), 0, atol=1e-12, rtol=0)
         np.testing.assert_allclose(state["reference_distances"], d[0], atol=1e-12, rtol=0)
+        np.testing.assert_allclose(state["pair"]["qdistance_bits"], d[0, 1], atol=1e-12, rtol=0)
+        assert "per_tree_bits" in state["pair"]
         assert len(state["batch_profiles"]) == n
-        assert len(state["sampled"]) == min(5, n)
+        assert len(state["profiles"]) == width
+        assert state["prediction"] == state["conditional"]
+        for key in ("conditional", "marginal", "probcodes", "soft"):
+            np.testing.assert_allclose(sum(state[key].values()), 1, atol=1e-12, rtol=0)
+        assert len(state["psi"]) == width
+        assert len(state["omega"]) == width
+        assert len(state["p"]["per_col"]) == width
+        assert len(state["sampled"]) == 2
         assert len(state["p_batch"]["persistence"]) == n
         assert np.isfinite(state["instability"]).all()
         assert np.isfinite(state["potential"]).all()
-        assert len(state["chain"]["final_row_labels"]) == len(state["columns"])
+        assert len(state["chain"]["final_row_labels"]) == width
+        np.testing.assert_allclose(state["single_instability"]["instability"],
+                                   state["instability"][0], atol=1e-12, rtol=0)
 
-        # Verify the compatibility interfaces separately from the simple tutorial.
+        # Retain native-compatible import checks outside the tutorial.
         import predict_distribution as pd
         import qdistance as qd
         import qsample as qs
@@ -59,17 +67,20 @@ def run_example(work, input_csv=None):
             sampler.close()
             clear_cache()
 
-        if input_csv is not None:
+        # The tutorial trains on all input rows without changing original labels.
+        if input_csv is None:
+            assert state["train_csv"] == state["INPUT_CSV"]
+        else:
             assert state["columns"] == ["x", "y", "label"]
             with state["train_csv"].open(newline="") as f:
                 records = list(csv.reader(f))
-            assert records[0] == state["columns"]
-            assert all(len(row) == 3 for row in records[1:])
+            with input_csv.open(newline="") as f:
+                expected = [row[1:] for row in csv.reader(f)]
+            assert records == expected
         print("PASS:", "generic indexed CSV" if input_csv is not None else "GSS 1972")
     finally:
         if "model" in state:
             state["model"].close()
-        plt.close("all")
         os.chdir(root)
 
 
@@ -89,4 +100,4 @@ with tempfile.TemporaryDirectory(prefix="lsm-notebook-generic-") as work:
                              ["a", "b"][(i // 2) % 2], str((i % 2) ^ ((i // 2) % 2))])
     run_example(work, input_csv)
 
-print("PASS: training, inference, marginal prediction, potential, instability, qdistance, qsampling and compatibility APIs")
+print("PASS: all example Model methods and compatibility interfaces")

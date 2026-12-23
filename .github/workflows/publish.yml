@@ -63,7 +63,7 @@ jobs:
         run: |
           python -m venv "$RUNNER_TEMP/lsm-wheel"
           PY="$RUNNER_TEMP/lsm-wheel/bin/python"
-          "$PY" -m pip install --only-binary=:all: dist/*.whl matplotlib
+          "$PY" -m pip install --only-binary=:all: dist/*.whl
           "$PY" tests/smoke_notebook.py
   testpypi:
     needs: [verify, smoke]
