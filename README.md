@@ -186,6 +186,8 @@ Currently supported: Linux x86-64 (glibc 2.35 or newer), Python 3.10 or later. N
 
 ## Quick start
 
+For a fresh installation and instructions for running the bundled notebooks, see the [quick-start guide](quickstart.md).
+
 Train an LSM on a CSV with a header and no index column. Provide held-out observations with the same columns and original category labels.
 
 ```python
