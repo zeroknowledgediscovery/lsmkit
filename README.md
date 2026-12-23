@@ -1,6 +1,6 @@
-# LSM Portable
+# LSMkit — Large Science Model Toolkit
 
-Portable Python interface to the Large Science Model (LSM) for learning and inference on tabular data, conditional distributions, quantum distance, persistence, instability, and qsampling.
+Python toolkit to the Large Science Model (LSM) for learning and inference on tabular data, conditional distributions, quantum distance, persistence, instability, and qsampling.
 
 ## Installation
 
@@ -16,12 +16,14 @@ python -m pip install --only-binary=:all: "wheels/$wheel"
 Once publication is complete, installation is intended to be:
 
 ```bash
-python -m pip install lsm-portable
+python -m pip install lsmkit
 ```
 
 Do not install the package alongside the legacy native binding modules with the same import names. Other architectures and operating systems are not yet supported by the initial artifact.
 
 ## Python usage
+
+The PyPI distribution is `lsmkit`; import the Large Science Model API as `lsm`.
 
 ```python
 from lsm import fit, Model

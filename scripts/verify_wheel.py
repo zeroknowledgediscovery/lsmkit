@@ -57,7 +57,7 @@ def verify(wheel, manifest, *, publish=False, inspect_elf=False):
         metadata, = [p for p in files if p.endswith(".dist-info/METADATA")]
         wheel_metadata, = [p for p in files if p.endswith(".dist-info/WHEEL")]
         msg = BytesParser().parsebytes(z.read(metadata))
-        require(msg["Name"].lower().replace("_","-") == "lsm-portable", "Unexpected distribution")
+        require(msg["Name"].lower().replace("_","-") == "lsmkit", "Unexpected distribution")
         license_expr = msg.get("License-Expression") or msg.get("License") or "unspecified"
         tags = BytesParser().parsebytes(z.read(wheel_metadata)).get_all("Tag", [])
         require(tags and all(t.startswith("py3-none-") and t.endswith("x86_64") for t in tags), "Unexpected wheel tags")

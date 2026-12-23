@@ -6,18 +6,18 @@ Make and commit source changes in the private LSM repository on `dev-package`.
 From that checkout run:
 
 ```bash
-git -C ../lsm-portable pull --ff-only
+git -C ../lsmkit pull --ff-only
 JOBS=12 python scripts/sync_portable_release.py
-cd ../lsm-portable
+cd ../lsmkit
 git status --short
 git add wheels/ LICENSE release-manifest.json docs/RELEASE.md
-git commit -m "Update LSM portable package"
+git commit -m "Update LSMkit package"
 git push
 ```
 
-This copies the source-free Linux wheel into `wheels/` and updates its metadata.
+This copies the source-free `lsmkit` Linux wheel into `wheels/` and updates its metadata.
 No C++ source is transferred, and no separate staging directory or automatic push
-is used. Older wheels may be retained or manually removed. A Git commit makes
+is used. After migrating from the old distribution, remove the obsolete `wheels/lsm_portable-*.whl` file before committing the new wheel. A Git commit makes
 the wheel itself public.
 
 ## Verify and publish
@@ -32,7 +32,7 @@ python tests/smoke_notebook.py
 ```
 
 Set up [Trusted Publishing](https://docs.pypi.org/trusted-publishers/) on TestPyPI
-and PyPI for organization `zeroknowledgediscovery`, repository `lsm-portable`,
+and PyPI for organization `zeroknowledgediscovery`, repository `lsmkit`,
 workflow `publish.yml`, environments `testpypi` and `pypi`.
 
 After pushing the desired wheel, start the manual **Publish verified wheel** action
