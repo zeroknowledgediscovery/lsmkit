@@ -225,8 +225,9 @@ with Model(path) as model:
 
 - [Public GitHub repository](https://github.com/zeroknowledgediscovery/lsmkit)
 - [Python API reference](https://github.com/zeroknowledgediscovery/lsmkit/blob/main/docs/API.md)
-- [Worked Jupyter notebook using General Social Survey data](https://github.com/zeroknowledgediscovery/lsmkit/blob/main/examples/example_tabular.ipynb)
-- [LSM Veritas: GSS holdout and L4 ecological coherence experiments](https://github.com/zeroknowledgediscovery/lsmkit/blob/main/examples/example_veritas.ipynb) (executed results and reproducible Python workflow); [both prepared datasets included](https://github.com/zeroknowledgediscovery/lsmkit/tree/main/examples/data).
+- Installation tests: [`check_install.py`](https://github.com/zeroknowledgediscovery/lsmkit/blob/main/tests/check_install.py) and [`check_inference.py`](https://github.com/zeroknowledgediscovery/lsmkit/blob/main/tests/check_inference.py).
+- [Worked Jupyter notebook using General Social Survey data](https://github.com/zeroknowledgediscovery/lsmkit/blob/main/examples/example_tabular.ipynb) ([Python script](https://github.com/zeroknowledgediscovery/lsmkit/blob/main/examples/example_tabular.py))
+- [LSM Veritas: GSS holdout and L4 ecological coherence experiments](https://github.com/zeroknowledgediscovery/lsmkit/blob/main/examples/example_veritas.ipynb) (executed results and reproducible Python workflow; [Python script](https://github.com/zeroknowledgediscovery/lsmkit/blob/main/examples/example_veritas.py)); [both prepared datasets included](https://github.com/zeroknowledgediscovery/lsmkit/tree/main/examples/data).
 - [Included GSS 1972 example dataset](https://github.com/zeroknowledgediscovery/lsmkit/blob/main/examples/data/gss_1972.csv)
 
 ## Development and license

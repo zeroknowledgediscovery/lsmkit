@@ -16,22 +16,32 @@ jobs:
       - name: Compile notebook cells and check example data
         run: |
           python - <<'PY'
-          import csv, json
+          import csv, gzip, hashlib, json
           from pathlib import Path
-          n = json.loads(Path("examples/example_tabular.ipynb").read_text())
-          assert n["nbformat"] == 4
-          for i,c in enumerate(n["cells"]):
-              if c["cell_type"] == "code":
-                  compile("".join(c["source"]), f"cell-{i}", "exec")
+          for path in Path("examples").glob("*.ipynb"):
+              n = json.loads(path.read_text())
+              assert n["nbformat"] == 4
+              for i,c in enumerate(n["cells"]):
+                  if c["cell_type"] == "code":
+                      compile("".join(c["source"]), f"{path}-cell-{i}", "exec")
           with Path("examples/data/gss_1972.csv").open(newline="") as f:
               rows = list(csv.reader(f))
           assert len(rows) == 1613 and all(len(r) == 7 for r in rows)
+          expected = {
+              "gss_2018.csv.gz": "1c3deb1020ac5d228aa24e2f0461f6bd08e08df5c6683f67a6ce0346f5d65c8b",
+              "l4_joint_weekly_lsm.csv.gz": "ca925be9b5d95c314e1d7b5a3f02d8b170113ebd79b964d64edaa69d6488b3f8",
+          }
+          for name, digest in expected.items():
+              assert hashlib.sha256(gzip.decompress((Path("examples/data") / name).read_bytes())).hexdigest() == digest
           PY
-          python -m py_compile scripts/verify_wheel.py tests/smoke_notebook.py
+          python -m py_compile scripts/verify_wheel.py tests/*.py examples/*.py
       - name: Run example with the published-format wheel
         env:
           MPLBACKEND: Agg
         run: |
           wheel=$(python -c 'import json; print(json.load(open("release-manifest.json"))["wheel"])')
           python -m pip install --only-binary=:all: "wheels/$wheel" pandas matplotlib
+          python tests/check_install.py
+          python tests/check_inference.py
           python tests/smoke_notebook.py
+          python examples/example_tabular.py
