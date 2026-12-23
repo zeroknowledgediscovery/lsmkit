@@ -6,4 +6,5 @@ __pycache__/
 dist/
 build/
 *.whl
+!wheels/lsm_portable-*.whl
 lsm-example-output/

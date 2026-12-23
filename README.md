@@ -6,10 +6,11 @@ Portable Python interface to the Large Science Model (LSM) for learning and infe
 
 The initial release candidate uses the unpacked LSM model format, a Python interface, and two static Linux x86_64 executables. The new wheel target is manylinux_2_35_x86_64 (glibc 2.35+). It requires Python 3.10+ and NumPy; no LSM C++ source, compiler, Boost development libraries, Docker, or CPython-specific LSM extension is needed on the user's machine.
 
-**Pre-release:** the package is not yet published. If you have a release wheel, install it into your chosen Python environment:
+**Install from this repository:** clone or pull this repository, then install the wheel referenced by release-manifest.json:
 
 ```bash
-python -m pip install --only-binary=:all: /path/to/lsm_portable-0.1.0-py3-none-linux_x86_64.whl
+wheel=$(python -c 'import json; print(json.load(open("release-manifest.json"))["wheel"])')
+python -m pip install --only-binary=:all: "wheels/$wheel"
 ```
 
 Once publication is complete, installation is intended to be:
@@ -45,6 +46,6 @@ See [the API reference](docs/API.md) for binary arguments and the four supported
 
 ## Release candidate
 
-The tested core runtime revision is `4695bbb87bb801998dfb174796a07666c00a675e`. This distribution repository contains examples, documentation, tests, and release tooling; it does not duplicate the private C++ source or rebuild the frozen runtime. The benchmark on GSS 2000 agreed with the original native bindings at absolute tolerance 1e-12 for all seven measured operations. The notebook has been tested against the CI-built wheel from that revision. The locally benchmarked lightsabr wheel and the CI wheel have different executable hashes; both carry the same runtime revision.
+The tested core runtime revision is `4695bbb87bb801998dfb174796a07666c00a675e`. This distribution repository contains prebuilt wheels, examples, documentation, tests, and release tooling; it does not duplicate the private C++ source or rebuild the frozen runtime. The benchmark on GSS 2000 agreed with the original native bindings at absolute tolerance 1e-12 for all seven measured operations. The notebook has been tested against the CI-built wheel from that revision. The locally benchmarked lightsabr wheel and the CI wheel have different executable hashes; both carry the same runtime revision.
 
-Release maintainers: see [publishing instructions](docs/PUBLISHING.md). No wheel is published from this repository yet. The RC2 build uses the [University of Kentucky non-commercial license](LICENSE) for LSM-owned code; the frozen RC1 artifact retains its original license. Third-party components and dataset provenance remain separate.
+Release maintainers: see [publishing instructions](docs/PUBLISHING.md) and [the active wheel metadata](docs/RELEASE.md). PyPI publication is a separate manual action. The RC2 build uses the [University of Kentucky non-commercial license](LICENSE) for LSM-owned code; the frozen RC1 artifact retains its original license. Third-party components and dataset provenance remain separate.

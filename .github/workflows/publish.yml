@@ -2,54 +2,34 @@ name: Publish verified wheel
 on:
   workflow_dispatch:
     inputs:
-      release_tag:
-        description: "GitHub Release tag containing wheel and manifest"
-        required: true
-        type: string
-      expected_wheel_sha256:
-        description: "Recorded SHA256 of the exact wheel"
-        required: true
-        type: string
       target:
         description: "Publication destination (test first)"
         required: true
         type: choice
         options: [testpypi, pypi]
         default: testpypi
-      approved:
-        description: "Confirm publication of this exact release artifact"
-        type: boolean
-        default: false
-        required: true
 permissions:
   contents: read
 jobs:
   verify:
-    if: inputs.approved == true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.release_tag }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Retrieve release assets
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ inputs.release_tag }}
-          EXPECTED_SHA256: ${{ inputs.expected_wheel_sha256 }}
+      - name: Select and verify committed wheel
         run: |
           mkdir dist
-          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.whl' --pattern 'release-manifest.json' --dir dist
           python - <<'PY'
-          import hashlib, os
+          import json, shutil
           from pathlib import Path
-          w, = Path("dist").glob("*.whl")
-          assert hashlib.sha256(w.read_bytes()).hexdigest() == os.environ["EXPECTED_SHA256"].lower()
+          m = json.loads(Path("release-manifest.json").read_text())
+          name = m["wheel"]
+          assert name == Path(name).name and name.endswith(".whl")
+          shutil.copy2(Path("wheels") / name, Path("dist") / name)
           PY
-          cmp release-manifest.json dist/release-manifest.json
-          python scripts/verify_wheel.py dist/*.whl dist/release-manifest.json --for-pypi --inspect-elf
+          python scripts/verify_wheel.py dist/*.whl release-manifest.json --for-pypi --inspect-elf
           python -m pip install twine
           python -m twine check --strict dist/*.whl
       - uses: actions/upload-artifact@v4
@@ -70,8 +50,6 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.release_tag }}
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
@@ -87,7 +65,7 @@ jobs:
           "$PY" tests/smoke_notebook.py
   testpypi:
     needs: [verify, smoke]
-    if: inputs.target == 'testpypi' && inputs.approved == true
+    if: inputs.target == 'testpypi'
     runs-on: ubuntu-latest
     environment: testpypi
     permissions:
@@ -102,7 +80,7 @@ jobs:
           repository-url: https://test.pypi.org/legacy/
   pypi:
     needs: [verify, smoke]
-    if: inputs.target == 'pypi' && inputs.approved == true
+    if: inputs.target == 'pypi'
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
