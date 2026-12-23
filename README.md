@@ -224,7 +224,7 @@ with Model(path) as model:
 - [Public GitHub repository](https://github.com/zeroknowledgediscovery/lsmkit)
 - [Python API reference](https://github.com/zeroknowledgediscovery/lsmkit/blob/main/docs/API.md)
 - [Worked Jupyter notebook using General Social Survey data](https://github.com/zeroknowledgediscovery/lsmkit/blob/main/examples/example_tabular.ipynb)
-- [LSM Veritas: GSS holdout and L4 ecological coherence experiments](https://github.com/zeroknowledgediscovery/lsmkit/blob/main/examples/example_veritas.ipynb) (executed results and reproducible Python workflow)
+- [LSM Veritas: GSS holdout and L4 ecological coherence experiments](https://github.com/zeroknowledgediscovery/lsmkit/blob/main/examples/example_veritas.ipynb) (executed results and reproducible Python workflow); [both prepared datasets included](https://github.com/zeroknowledgediscovery/lsmkit/tree/main/examples/data).
 - [Included GSS 1972 example dataset](https://github.com/zeroknowledgediscovery/lsmkit/blob/main/examples/data/gss_1972.csv)
 
 ## Development and license
