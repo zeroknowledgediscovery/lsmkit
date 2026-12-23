@@ -1,53 +1,233 @@
 # LSMkit — Large Science Model Toolkit
 
-Python toolkit to the Large Science Model (LSM) for learning and inference on tabular data, conditional distributions, quantum distance, persistence, instability, and qsampling.
+**Learning the statistical geometry of complex systems from data.**
+
+LSMkit is a computational framework for probabilistic learning, information-theoretic inference, generative modeling and the characterization of high-dimensional complex systems.
+
+Conventional supervised machine learning typically learns a mapping from predictors to a predetermined outcome. The **Large Science Model (LSM)** instead learns statistical interdependencies among the variables themselves, producing a reusable statistical representation of the system.
+
+This representation allows us to investigate not only what an observation predicts, but also how it relates to other observations, how consistent it is with the learned system, how it responds to statistical perturbations, and which alternative configurations are plausible.
+
+## Mathematical framework
+
+Let a dataset consist of N observations of d variables. Each observation belongs to a potentially heterogeneous configuration space:
+
+```text
+D = {x⁽¹⁾, …, x⁽ᴺ⁾}
+
+x = (x₁, …, x_d) ∈ 𝒳 = A₁ × ⋯ × A_d
+```
+
+Here Aᵢ is the alphabet of possible values of variable i. Rather than learning a single predictive function, LSM constructs a collection of conditional probability models:
+
+```text
+ℳ = {φᵢ : i = 1, …, d}
+
+φᵢ(a | x₋ᵢ) ≈ Pr(Xᵢ = a | X₋ᵢ = x₋ᵢ),   a ∈ Aᵢ
+```
+
+The notation x₋ᵢ denotes all coordinates other than i. The conditional models are learned using statistically guided decision trees, categorical partitioning and significance-based selection of dependencies. This permits heterogeneous categorical variables to retain their original alphabets without imposing an arbitrary numerical ordering on their values.
+
+An observation is consequently represented by its entire **conditional probability landscape**:
+
+```text
+Φ(x) = (φ₁(· | x₋₁), …, φ_d(· | x₋d))
+```
+
+This representation provides the foundation for statistical inference, a learned geometry of observations, simulation and model-relative potential landscapes. Once trained, a single model can be queried for different modeled outcomes without fitting a new model for each downstream question.
+
+## Statistical inference and missing information
+
+The learned conditional distributions permit inference about any modeled variable given the available information about the other variables.
+
+Missing or unknown information is accommodated by marginalization within the learned trees. At a split whose predictor is unobserved or unknown, the predictive distribution is a mixture of the predictions of the two child subtrees:
+
+```text
+p(a) = [n_L / (n_L + n_R)] p_L(a)
+     + [n_R / (n_L + n_R)] p_R(a)
+```
+
+Here n_L and n_R denote the learned subtree masses. This allows inference from incomplete observations without requiring a separate imputation model or assigning a single imputed value before inference.
+
+## Quantum distance: a learned geometry of observations
+
+Ordinary distance measures compare observations directly in feature space. Such comparisons may ignore statistical dependencies, differences in variable alphabets and context-dependent relationships.
+
+LSM defines **quantum distance (qdistance)** by comparing the conditional probability landscapes of two observations. For distributions p and q, let m = (p + q)/2. The Jensen–Shannon divergence is
+
+```text
+D_KL(p || q) = Σₐ p(a) log₂[p(a) / q(a)]
+
+JS(p, q) = ½ D_KL(p || m) + ½ D_KL(q || m)
+```
+
+The LSM quantum distance for a complete collection of d evaluable target models is
+
+```text
+d_Q(x, y) = (1/d) Σᵢ √JS[φᵢ(· | x₋ᵢ), φᵢ(· | y₋ᵢ)]
+```
+
+The mean is taken over the common evaluable target models when only a subset is used. In contrast to comparisons of individual feature values, d_Q compares what each observation implies about the statistical behavior of the system.
+
+Two observations that differ substantially in their recorded values may nevertheless be close in the learned geometry if their conditional distributions are similar. Conversely, a minor change in a recorded feature may induce a large statistical displacement.
+
+| Feature-space comparison | LSM geometry |
+| --- | --- |
+| Compares recorded values | Compares learned conditional probability distributions |
+| Depends on the chosen feature encoding or metric | Uses the statistical dependencies learned from data |
+| May treat differences in isolation | Captures context-dependent changes in predictive distributions |
+
+This data-driven geometry supports similarity analysis, clustering, population stratification and the exploration of high-dimensional configuration spaces. Distinct observations with identical conditional landscapes can have zero qdistance; the induced distance on raw observations is therefore a pseudometric for a fixed common set of targets.
+
+## Persistence and statistical potential
+
+LSM quantifies the degree to which the observed configuration is supported by the learned conditional relationships.
+
+Persistence is defined as the sum of the conditional log probabilities of the observed values:
+
+```text
+P(x) = Σᵢ∈I(x) log₂ φᵢ(xᵢ | x₋ᵢ)
+```
+
+Here I(x) denotes the evaluable observed variables. An associated statistical potential is
+
+```text
+U(x) = −P(x)
+```
+
+Configurations with greater conditional support have lower potential; poorly supported configurations have higher potential. The potential is a model-relative measure of statistical atypicality.
+
+When comparing observations with different numbers of scorable coordinates, a normalized potential may be useful:
+
+```text
+Ū(x) = −P(x) / |I(x)|
+```
+
+These quantities support investigations of statistical potential landscapes, atypical configurations, population heterogeneity and changes in the organization of a system.
+
+Persistence is a conditional pseudolikelihood score, not necessarily the logarithm of a normalized joint distribution. The batch implementation applies a small probability floor to zero-probability observed values; coverage is returned alongside the score and should be considered when comparing records.
+
+## Statistical instability
+
+Given an observation x, define its simultaneous conditional-mode reconstruction ω(x):
+
+```text
+ωᵢ(x) = arg max[a ∈ Aᵢ] φᵢ(a | x₋ᵢ)
+```
+
+Each mode is evaluated with respect to the *original* observation, rather than sequentially updating the conditioning state. The instability is the displacement in learned geometry between the observation and this reconstruction:
+
+```text
+I_Q(x) = d_Q(x, ω(x))
+```
+
+Instability quantifies how substantially the predictive representation of an observation changes under conditional-mode reconstruction. It is not a direct measurement of temporal instability or physical dynamics.
+
+| Measure | Scientific interpretation |
+| --- | --- |
+| Persistence | How well supported is the current configuration? |
+| Potential | How statistically atypical is the configuration? |
+| Instability | How far does conditional-mode reconstruction displace it in the learned geometry? |
+
+Together, these quantities provide complementary ways to characterize the statistical organization of a system.
+
+## Generative modeling through qsampling
+
+LSM supports generation of statistically informed configurations through sequential conditional sampling.
+
+Starting from an initial state x⁽⁰⁾, choose a variable iₜ at step t and update its value from the conditional distribution evaluated at the *current* state:
+
+```text
+xᵢ⁽ᵗ⁺¹⁾ ~ φᵢ(· | x₋ᵢ⁽ᵗ⁾),   i = iₜ
+
+xⱼ⁽ᵗ⁺¹⁾ = xⱼ⁽ᵗ⁾,                j ≠ iₜ
+```
+
+Repeated application yields a stochastic trajectory:
+
+```text
+x⁽⁰⁾ → x⁽¹⁾ → x⁽²⁾ → ⋯ → x⁽ᵀ⁾
+```
+
+The selected variable may be chosen randomly or prescribed. Variables that are not selected remain fixed, permitting controlled exploration of alternative configurations subject to retained evidence.
+
+This Gibbs-like sampling procedure enables:
+
+- Generation of synthetic observations.
+- Reconstruction of incomplete configurations.
+- Exploration of statistically plausible alternatives.
+- Controlled perturbation of selected variables.
+- Investigation of local neighborhoods in the learned statistical landscape.
+
+Qsampling defines stochastic dynamics induced by the learned conditional models without explicitly specifying a parametric joint distribution. Exact compatibility of independently learned conditionals, convergence and fidelity of generated samples must be assessed for the application at hand.
+
+## Scientific applications
+
+LSMkit is designed for research involving complex, heterogeneous and high-dimensional datasets.
+
+| Domain | Potential applications |
+| --- | --- |
+| Clinical medicine | Patient-state characterization, risk modeling and statistical phenotyping |
+| Genomics | Sequence geometry, mutational landscapes and characterization of biological configurations |
+| Virology | Viral evolution, sequence similarity and data-driven exploration of plausible variants |
+| Social science | Population heterogeneity, survey reconstruction and changing societal structure |
+| Complex systems | Statistical potential landscapes, configuration stability and perturbation analysis |
+| Generative modeling | Synthetic observations, conditional reconstruction and statistical digital twins |
+
+The framework is particularly valuable when the scientific objective is to understand the organization of an entire system rather than predict one predefined outcome. Learned statistical associations do not, by themselves, establish causality.
 
 ## Installation
 
-The first release uses the unpacked LSM model format, a Python interface, and two static Linux x86_64 executables. The new wheel target is manylinux_2_35_x86_64 (glibc 2.35+). It requires Python 3.10+ and NumPy; no LSM C++ source, compiler, Boost development libraries, Docker, or CPython-specific LSM extension is needed on the user's machine.
-
-**Install from this repository:** clone or pull this repository, then install the wheel referenced by release-manifest.json:
-
 ```bash
-wheel=$(python -c 'import json; print(json.load(open("release-manifest.json"))["wheel"])')
-python -m pip install --only-binary=:all: "wheels/$wheel"
+pip install lsmkit
 ```
 
-After the stable release is published, install it from PyPI:
+Currently supported: Linux x86-64 (glibc 2.35 or newer), Python 3.10 or later. No C++ compiler is required for installation. The package includes a multithreaded inference runtime and Python interface.
 
-```bash
-python -m pip install lsmkit
-```
+## Quick start
 
-Do not install the package alongside the legacy native binding modules with the same import names. Other architectures and operating systems are not yet supported by the initial artifact.
-
-## Python usage
-
-The PyPI distribution is `lsmkit`; import the Large Science Model API as `lsm`.
+Train an LSM on a CSV with a header and no index column. Provide held-out observations with the same columns and original category labels.
 
 ```python
+import csv
+from itertools import islice
 from lsm import fit, Model
 
-path = fit("train.csv", "model", alpha=0.1, threads=4)
-rows = [
-    ["married", "high school", "pretty happy", "good", "depends", "middle class", "satisfied"],
-    ["never married", "bachelor", "very happy", "excellent", "can trust", "working class", "more or less"],
-]
-# Rows must match the model's actual column order, width, and raw category labels.
+path = fit("train.csv", "model", threads=12)
+
+with open("test.csv", newline="") as f:
+    reader = csv.reader(f)
+    next(reader)  # header
+    rows = list(islice(reader, 100))
+
 with Model(path) as model:
-    profiles = model.predict_distributions_batch(rows, threads=4)
-    persistence = model.persistence_batch(rows, threads=4)
-    instability = model.instability_batch(rows, threads=4)
-    distance_matrix = model.qdistance_matrix(rows, threads=4)
-    sampled = model.qsample(rows[0], steps=10, seed=17)
+    # Conditional probability landscapes
+    profiles = model.predict_distributions_batch(rows, threads=12)
+
+    # Statistical persistence and potential
+    persistence = model.persistence_batch(rows, threads=12)
+    potential = -persistence["persistence"]
+
+    # Instability
+    instability = model.instability_batch(rows, threads=12)
+
+    # Pairwise quantum distance matrix
+    distances = model.qdistance_matrix(rows, threads=12)
+
+    # Generate an alternative configuration
+    sample = model.qsample(rows[0], steps=100, seed=17)
+    generated_row = sample["final_row_labels"]
 ```
 
-The full [GSS 1972 example notebook](examples/example_tabular.ipynb) trains on the included CSV and evaluates held-out records. Change the input CSV path and first-column-index setting to use a different dataset. [Dataset provenance](examples/data/README.md) explains the seven-column selection and attribution.
+## Documentation and examples
 
-See [the API reference](docs/API.md) for binary arguments and the four supported legacy binding imports. All scientific computations run in C++. The Python interface launches the inference executable directly once per resident Model and communicates through private pipes; it does not use shell commands, os.system, or a fresh process per prediction. Training launches its executable directly once for each fit.
+- [Public GitHub repository](https://github.com/zeroknowledgediscovery/lsmkit)
+- [Python API reference](https://github.com/zeroknowledgediscovery/lsmkit/blob/main/docs/API.md)
+- [Worked Jupyter notebook using General Social Survey data](https://github.com/zeroknowledgediscovery/lsmkit/blob/main/examples/example_tabular.ipynb)
+- [Included GSS 1972 example dataset](https://github.com/zeroknowledgediscovery/lsmkit/blob/main/examples/data/gss_1972.csv)
 
-## Release
+## Development and license
 
-The tested core runtime revision is `4695bbb87bb801998dfb174796a07666c00a675e`. This distribution repository contains prebuilt wheels, examples, documentation, tests, and release tooling; it does not duplicate the private C++ source or rebuild the frozen runtime. The benchmark on GSS 2000 agreed with the original native bindings at absolute tolerance 1e-12 for all seven measured operations. The notebook has been tested against the CI-built wheel from that revision. The locally benchmarked lightsabr wheel and the CI wheel have different executable hashes; both carry the same runtime revision.
+Developed by the **Zero Knowledge Discovery Laboratory, University of Kentucky**.
 
-Release maintainers: see [publishing instructions](docs/PUBLISHING.md) and [the active wheel metadata](docs/RELEASE.md). PyPI publication is a separate manual action. The current runtime build uses the [University of Kentucky non-commercial license](LICENSE) for LSM-owned code; the frozen RC1 artifact retains its original license. Third-party components and dataset provenance remain separate.
+Distributed under the [University of Kentucky non-commercial license](https://github.com/zeroknowledgediscovery/lsmkit/blob/main/LICENSE).

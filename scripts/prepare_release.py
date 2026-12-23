@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Set the active wheel's public package version from VERSION, without rebuilding."""
+"""Prepare the active wheel from public VERSION and README.md, without rebuilding."""
 import base64
 import copy
 import csv
@@ -64,6 +64,9 @@ def prepare(root=ROOT):
     version = (root / "VERSION").read_text().strip()
     if not re.fullmatch(VERSION_RE, version):
         raise ValueError("VERSION must be a normalized version such as 0.1.0 or 0.2.0rc1")
+    description = ((root / "README.md").read_text(encoding="utf-8").rstrip() + "\n").encode("utf-8")
+    if not description.strip():
+        raise ValueError("README.md must not be empty")
     manifest_path = root / "release-manifest.json"
     m = json.loads(manifest_path.read_text())
     old = m["package_version"]
@@ -82,8 +85,15 @@ def prepare(root=ROOT):
 
     with zipfile.ZipFile(source) as z:
         read_record(z, record_name)
-        if BytesParser().parsebytes(z.read(old_prefix + "METADATA"))["Version"] != old:
+        old_metadata = z.read(old_prefix + "METADATA")
+        header, separator, body = old_metadata.partition(b"\n\n")
+        if not separator:
+            raise ValueError("Wheel METADATA has no description separator")
+        fields = BytesParser().parsebytes(old_metadata)
+        if fields["Version"] != old:
             raise ValueError("Wheel metadata version mismatch")
+        if fields["Description-Content-Type"] != "text/markdown":
+            raise ValueError("Expected Markdown long description in wheel METADATA")
         init = z.read("lsm/__init__.py")
         new_init = replace_one(
             rb'^__version__[ \t]*=[ \t]*["\']' + re.escape(old.encode()) + rb'["\'][ \t]*$',
@@ -91,9 +101,11 @@ def prepare(root=ROOT):
             init, "lsm.__version__",
         )
         if version == old:
+            if body.rstrip() != description.rstrip():
+                raise ValueError("README.md changed: choose a new VERSION before publishing.")
             print(f"Version {version} already prepared: {source.name}")
             return source
-        # Preserve all payload bytes and file modes, except package-version metadata.
+        # Preserve the payload and file modes, changing only package version and description.
         with tempfile.TemporaryDirectory(prefix=".version-", dir=source.parent) as tmp:
             staged = Path(tmp) / new_name
             record = []
@@ -111,8 +123,8 @@ def prepare(root=ROOT):
                     if name == old_prefix + "METADATA":
                         data = replace_one(
                             rb"^Version: " + re.escape(old.encode()) + rb"$",
-                            b"Version: " + version.encode(), data, "METADATA Version",
-                        ).replace(expected.encode(), new_name.encode())
+                            b"Version: " + version.encode(), header, "METADATA Version",
+                        ) + b"\n\n" + description
                     elif name == "lsm/__init__.py":
                         data = new_init
                     out.writestr(new_info, data)

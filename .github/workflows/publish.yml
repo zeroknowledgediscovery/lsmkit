@@ -30,6 +30,7 @@ jobs:
           assert name == Path(name).name and name.endswith(".whl")
           shutil.copy2(Path("wheels") / name, Path("dist") / name)
           PY
+          python scripts/prepare_release.py
           python scripts/verify_wheel.py dist/*.whl release-manifest.json --for-pypi --inspect-elf
           python -m pip install twine
           python -m twine check --strict dist/*.whl
