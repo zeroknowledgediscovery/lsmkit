@@ -3,6 +3,7 @@ import argparse
 from email.parser import BytesParser
 import hashlib
 import json
+import re
 from pathlib import Path, PurePosixPath
 import subprocess
 import tempfile
@@ -62,6 +63,16 @@ def verify(wheel, manifest, *, publish=False, inspect_elf=False):
             # Release policy: require an independently validated public Linux
             # portability tag; never rename a local Linux wheel to pass this.
             require(all(t.startswith("py3-none-manylinux") for t in tags), "Public release requires a validated manylinux wheel")
+            require("LicenseRef-UKY-NonCommercial" in re.findall(r"[A-Za-z0-9][A-Za-z0-9.-]*", license_expr), "Unexpected project license for UKy public release")
+            require(meta.get("license_expression") == license_expr, "Wheel license expression differs from synced manifest")
+            license_files = msg.get_all("License-File", [])
+            require(license_files == meta.get("license_files") and "LICENSE" in license_files, "Wheel license files differ from synced manifest")
+            prefix = metadata.rsplit("/", 1)[0] + "/licenses/"
+            canonical = (Path(__file__).resolve().parents[1] / "LICENSE").read_bytes()
+            require(z.read(prefix + "LICENSE") == canonical and sha(canonical) == meta.get("license_sha256"), "Wheel/manifest/public LICENSE differ")
+            notices = [p for p in license_files if p.startswith("THIRD_PARTY_NOTICES/")]
+            require(notices and "THIRD_PARTY_NOTICES/REVIEW_PENDING.md" not in notices, "Third-party review not completed")
+            require(all(prefix + p in files for p in notices), "Declared third-party notices missing")
             approval = meta.get("distribution_approval", {})
             require(approval.get("approved") is True and approval.get("license_review") and approval.get("platform_review"), "Record explicit license and platform approval before publication")
         print(json.dumps({"filename":wheel.name,"sha256":meta["wheel_sha256"],"runtime":info["commit"],

@@ -29,6 +29,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_tag }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -46,6 +48,7 @@ jobs:
           w, = Path("dist").glob("*.whl")
           assert hashlib.sha256(w.read_bytes()).hexdigest() == os.environ["EXPECTED_SHA256"].lower()
           PY
+          cmp release-manifest.json dist/release-manifest.json
           python scripts/verify_wheel.py dist/*.whl dist/release-manifest.json --for-pypi --inspect-elf
           python -m pip install twine
           python -m twine check --strict dist/*.whl
@@ -67,6 +70,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_tag }}
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
