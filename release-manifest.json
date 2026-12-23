@@ -1,7 +1,7 @@
 {
   "runtime_commit": "8bbb75da3319dadd8b4cb366d5a9dc5655c33429",
-  "wheel": "lsmkit-0.1.0-py3-none-manylinux_2_35_x86_64.whl",
-  "wheel_sha256": "3f03b806eecd963939a9afff02ebfd8f0bffd9413bfca6df2542df6e4d418234",
+  "wheel": "lsmkit-0.1.1-py3-none-manylinux_2_35_x86_64.whl",
+  "wheel_sha256": "7b2479a4b2f202082191d6e4e788b06d258dc930020ab4aaa79d5934b77314ef",
   "build_info": {
     "commit": "8bbb75da3319dadd8b4cb366d5a9dc5655c33429",
     "architecture": "x86_64",
@@ -13,7 +13,7 @@
       "lsm_infer": "8433c8e44a351bbd88588630873e24956261f0011c4fb86e99c05dbb132489f8"
     }
   },
-  "package_version": "0.1.0",
+  "package_version": "0.1.1",
   "license_expression": "LicenseRef-UKY-NonCommercial",
   "license_sha256": "90d8f340988ecb6d4b85290e9666837da3ba6bbea639b9cad4a0eefd028416c0",
   "license_files": [
