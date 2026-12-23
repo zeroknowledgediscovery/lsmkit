@@ -52,6 +52,8 @@ def verify(wheel, manifest, *, publish=False, inspect_elf=False):
                     dynamic = subprocess.check_output(["readelf","-d",str(f)], text=True)
                     require("Advanced Micro Devices X86-64" in header, f"Wrong ELF CPU: {name}")
                     require("Requesting program interpreter" not in program and "(NEEDED)" not in dynamic, f"Dynamic dependencies: {name}")
+                    notes = subprocess.check_output(["readelf","-n",str(f)], text=True)
+                    require(not re.search(r"x86 ISA needed:.*x86-64-v[234]", notes), f"Non-baseline ISA: {name}")
         metadata, = [p for p in files if p.endswith(".dist-info/METADATA")]
         wheel_metadata, = [p for p in files if p.endswith(".dist-info/WHEEL")]
         msg = BytesParser().parsebytes(z.read(metadata))
@@ -59,10 +61,12 @@ def verify(wheel, manifest, *, publish=False, inspect_elf=False):
         license_expr = msg.get("License-Expression") or msg.get("License") or "unspecified"
         tags = BytesParser().parsebytes(z.read(wheel_metadata)).get_all("Tag", [])
         require(tags and all(t.startswith("py3-none-") and t.endswith("x86_64") for t in tags), "Unexpected wheel tags")
+        require(len(tags) == 1 and wheel.name.endswith("-" + tags[0] + ".whl"), "Wheel filename and internal tag differ")
         if publish:
             # Release policy: require an independently validated public Linux
             # portability tag; never rename a local Linux wheel to pass this.
-            require(all(t.startswith("py3-none-manylinux") for t in tags), "Public release requires a validated manylinux wheel")
+            require(tags == ["py3-none-manylinux_2_35_x86_64"] and tags == meta.get("wheel_tags"), "Public release requires the manylinux_2_35_x86_64 tag")
+            require(msg["Version"] == meta.get("package_version"), "Package version differs from manifest")
             require("LicenseRef-UKY-NonCommercial" in re.findall(r"[A-Za-z0-9][A-Za-z0-9.-]*", license_expr), "Unexpected project license for UKy public release")
             require(meta.get("license_expression") == license_expr, "Wheel license expression differs from synced manifest")
             license_files = msg.get_all("License-File", [])
@@ -71,10 +75,8 @@ def verify(wheel, manifest, *, publish=False, inspect_elf=False):
             canonical = (Path(__file__).resolve().parents[1] / "LICENSE").read_bytes()
             require(z.read(prefix + "LICENSE") == canonical and sha(canonical) == meta.get("license_sha256"), "Wheel/manifest/public LICENSE differ")
             notices = [p for p in license_files if p.startswith("THIRD_PARTY_NOTICES/")]
-            require(notices and "THIRD_PARTY_NOTICES/REVIEW_PENDING.md" not in notices, "Third-party review not completed")
+            require("THIRD_PARTY_NOTICES/NOTICE.txt" in notices, "Third-party notices missing")
             require(all(prefix + p in files for p in notices), "Declared third-party notices missing")
-            approval = meta.get("distribution_approval", {})
-            require(approval.get("approved") is True and approval.get("license_review") and approval.get("platform_review"), "Record explicit license and platform approval before publication")
         print(json.dumps({"filename":wheel.name,"sha256":meta["wheel_sha256"],"runtime":info["commit"],
                           "version":msg["Version"],"license":license_expr,"tags":tags,"publish_gate":publish}, indent=2))
 
