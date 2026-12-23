@@ -31,7 +31,6 @@ jobs:
       - name: Run example with the published-format wheel
         env:
           MPLBACKEND: Agg
-          LSMKIT_CAPTURE_PLOTS: '1'
         run: |
           wheel=$(python -c 'import json; print(json.load(open("release-manifest.json"))["wheel"])')
           python -m pip install --only-binary=:all: "wheels/$wheel" pandas matplotlib

@@ -83,15 +83,6 @@ def run_example(work, input_csv=None):
             assert state["data"].values.tolist() == expected[1:]
             assert len(state["rows"]) == min(10, len(expected) - 1)
             assert all(row in expected[1:] for row in state["rows"])
-        # Capture the public GSS figures only when explicitly requested by CI.
-        if input_csv is None and os.environ.get("LSMKIT_CAPTURE_PLOTS") == "1":
-            import io, base64
-            for index, number in enumerate(plt.get_fignums()):
-                buf = io.BytesIO()
-                plt.figure(number).savefig(buf, format="png", dpi=110, bbox_inches="tight", facecolor="white")
-                encoded = base64.b64encode(buf.getvalue()).decode("ascii")
-                for offset in range(0, len(encoded), 3000):
-                    print(f"LSMKIT_PLOT_DATA {index} {offset} {encoded[offset:offset+3000]}")
         print("PASS:", "generic indexed CSV" if input_csv is not None else "GSS 1972")
     finally:
         if "model" in state:
