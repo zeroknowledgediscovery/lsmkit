@@ -1,0 +1,32 @@
+{
+  "runtime_commit": "0ece4d92f8b127d6eb0e2ea3b536f72db3f300eb",
+  "wheel": "lsm_portable-0.1.0rc2-py3-none-manylinux_2_35_x86_64.whl",
+  "wheel_sha256": "0eec8e301846b3674064d8be2b7c669b1d6473c6edc0a1d5e9cf87e24cfd3957",
+  "build_info": {
+    "commit": "0ece4d92f8b127d6eb0e2ea3b536f72db3f300eb",
+    "architecture": "x86_64",
+    "os": "Linux",
+    "model_format": "unpacked",
+    "protocol": 1,
+    "sha256": {
+      "LSM": "4fd23f22e4bafa792faa46378d7d05b065b957b0778df67cf11f4b07ac0533b1",
+      "lsm_infer": "8433c8e44a351bbd88588630873e24956261f0011c4fb86e99c05dbb132489f8"
+    }
+  },
+  "package_version": "0.1.0rc2",
+  "license_expression": "LicenseRef-UKY-NonCommercial",
+  "license_sha256": "90d8f340988ecb6d4b85290e9666837da3ba6bbea639b9cad4a0eefd028416c0",
+  "license_files": [
+    "LICENSE",
+    "THIRD_PARTY_NOTICES/BOOST.txt",
+    "THIRD_PARTY_NOTICES/GCC-RUNTIME-EXCEPTION-3.1.txt",
+    "THIRD_PARTY_NOTICES/GPL-2.0.txt",
+    "THIRD_PARTY_NOTICES/GPL-3.0.txt",
+    "THIRD_PARTY_NOTICES/LGPL-2.1.txt",
+    "THIRD_PARTY_NOTICES/NLOHMANN-MIT.txt",
+    "THIRD_PARTY_NOTICES/NOTICE.txt"
+  ],
+  "wheel_tags": [
+    "py3-none-manylinux_2_35_x86_64"
+  ]
+}
